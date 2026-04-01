@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MarketPulse · 财经热点聚合</title>
+
+  <!-- Tailwind CSS CDN（无需构建，改 class 即可调整布局）-->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // ── Tailwind 配置 ──────────────────────────────────────
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            // Apple San Francisco 字体栈
+            sans: ['-apple-system','BlinkMacSystemFont','"SF Pro Display"','"SF Pro Text"',
+                   '"Helvetica Neue"','Arial','sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 全局基础样式 */
+    * { -webkit-font-smoothing: antialiased; }
+    body { background: #F5F5F7; }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #D1D1D6; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #AEAEB2; }
+
+    /* 加载动画 */
+    .spin { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 热度条动画 */
+    .heat-dot { animation: heatPop 0.4s ease-out both; }
+    @keyframes heatPop { from { opacity:0; transform:scaleY(0.3); } to { opacity:0.8; transform:scaleY(1); } }
+
+    /* 来源卡片悬停 */
+    .source-card:hover .status-dot { transform: scale(1.4); }
+
+    /* 表格行淡入 */
+    tbody tr { animation: fadeIn 0.2s ease-out both; }
+    @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  </style>
+</head>
+
+<body class="min-h-screen text-gray-900">
+
+  <!-- ════════════════════════════════════════════════════════
+       顶部导航栏
+       ════════════════════════════════════════════════════════ -->
+  <header class="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-200/60 shadow-sm">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
+
+      <!-- 站点名 -->
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <div class="w-7 h-7 rounded-lg bg-blue-500 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 13l4-4 4 4 4-6 4 2"/>
+          </svg>
+        </div>
+        <span class="text-base font-semibold tracking-tight text-gray-900">MarketPulse</span>
+        <span class="text-xs text-gray-400 hidden sm:inline">财经热点聚合</span>
+      </div>
+
+      <!-- 弹性空白 -->
+      <div class="flex-1"></div>
+
+      <!-- 状态信息 -->
+      <span id="status-msg" class="text-xs text-gray-400 hidden sm:inline"></span>
+      <span id="last-updated" class="text-xs text-gray-400 hidden sm:inline">尚未更新</span>
+
+      <!-- 刷新按钮 -->
+      <button id="refresh-btn"
+              class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-500 hover:bg-blue-600
+                     active:bg-blue-700 text-white text-sm font-medium rounded-lg
+                     transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+        <!-- 旋转 Spinner（加载时显示）-->
+        <svg id="spinner" class="spin w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+        </svg>
+        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span>刷新</span>
+      </button>
+    </div>
+  </header>
+
+
+  <!-- ════════════════════════════════════════════════════════
+       主布局：左侧来源 30% + 右侧主区 70%
+       改布局只需改下面的 grid-cols-* 数字
+       ════════════════════════════════════════════════════════ -->
+  <main class="max-w-screen-2xl mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-10 gap-5">   <!-- 改这里: 10 列网格，左 3 右 7 -->
+
+
+      <!-- ╔══════════════════════════════╗
+           ║  左侧：来源卡片（占 3 列）   ║
+           ╚══════════════════════════════╝ -->
+      <aside class="col-span-10 md:col-span-3 lg:col-span-3">   <!-- 改 col-span-3 可以调宽度 -->
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden sticky top-20">
+          <!-- 区块标题 -->
+          <div class="px-4 pt-4 pb-2 border-b border-gray-50">
+            <h2 class="text-sm font-semibold text-gray-700">数据来源</h2>
+            <p class="text-xs text-gray-400 mt-0.5">● 绿点：已获取 &nbsp;● 黄点：空数据 &nbsp;● 红点：失败</p>
+          </div>
+
+          <!-- 来源卡片列表 -->
+          <div id="source-cards" class="p-3 space-y-1 max-h-[75vh] overflow-y-auto">
+            <!-- 由 JS 动态渲染 -->
+            <div class="animate-pulse space-y-2 p-2">
+              <div class="h-12 bg-gray-100 rounded-xl"></div>
+              <div class="h-12 bg-gray-100 rounded-xl"></div>
+              <div class="h-12 bg-gray-100 rounded-xl"></div>
+            </div>
+          </div>
+
+          <!-- 底部说明 -->
+          <div class="px-4 py-3 border-t border-gray-50 bg-gray-50/50">
+            <p class="text-xs text-gray-400 leading-relaxed">
+              通过 CORS 代理抓取 RSS / HTML。<br>
+              HTML 抓取来源（富途、长桥）成功率视网站反爬策略而定。
+            </p>
+          </div>
+        </div>
+      </aside>
+
+
+      <!-- ╔═══════════════════════════════════════╗
+           ║  右侧：热点主题 + 交易量（占 7 列）   ║
+           ╚═══════════════════════════════════════╝ -->
+      <section class="col-span-10 md:col-span-7 lg:col-span-7 space-y-5">  <!-- 改 col-span-7 -->
+
+
+        <!-- ── 热点主题区块 ─────────────────────────────────── -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+          <!-- 区块标题栏 -->
+          <div class="px-5 py-4 border-b border-gray-50 flex items-center gap-3">
+            <span class="text-base">🔥</span>
+            <div>
+              <h2 class="text-sm font-semibold text-gray-800">热点主题分析</h2>
+              <p class="text-xs text-gray-400 mt-0.5">按板块分组 · 热度 = 提及来源数 · 点击标题可跳转原文</p>
+            </div>
+            <!-- 图例 -->
+            <div class="ml-auto hidden sm:flex items-center gap-3 text-xs text-gray-400">
+              <span>热度越高 → 多家媒体同时报道</span>
+            </div>
+          </div>
+
+          <!-- 主题表格 -->
+          <div id="hot-topics" class="px-4 py-4 overflow-y-auto max-h-[70vh]">
+            <!-- 初始加载占位 -->
+            <div class="flex flex-col items-center justify-center py-16 text-center">
+              <div class="w-8 h-8 border-2 border-blue-400 border-t-transparent rounded-full spin mb-3"></div>
+              <p class="text-sm text-gray-500">正在加载热点数据…</p>
+              <p class="text-xs text-gray-400 mt-1">首次加载需抓取多个来源，约 15–30 秒</p>
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ── 交易量热点区块 ──────────────────────────────────── -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+
+          <!-- 区块标题栏 -->
+          <div class="px-5 pt-4 pb-0 border-b border-gray-50">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="text-base">📊</span>
+              <div>
+                <h2 class="text-sm font-semibold text-gray-800">交易量热点</h2>
+                <p class="text-xs text-gray-400 mt-0.5">来源：Yahoo Finance · 仅供参考，非投资建议</p>
+              </div>
+            </div>
+
+            <!-- 标签页切换 -->
+            <div class="flex gap-0 border-b border-gray-100 -mx-5 px-5">
+              <button data-vol-tab="us"
+                      class="vol-tab px-4 py-1.5 text-sm font-medium text-blue-600 border-b-2 border-blue-500 transition-all">
+                🇺🇸 美股
+              </button>
+              <button data-vol-tab="hk"
+                      class="vol-tab px-4 py-1.5 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 transition-all">
+                🇭🇰 港股
+              </button>
+              <button data-vol-tab="surge"
+                      class="vol-tab px-4 py-1.5 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 transition-all">
+                ⚡ 量能急升
+              </button>
+            </div>
+          </div>
+
+          <!-- 面板内容 -->
+          <div class="px-4 py-4">
+            <div id="vol-us"    data-vol-panel="us"     class="">
+              <div class="text-xs text-gray-400 text-center py-6">正在加载美股数据…</div>
+            </div>
+            <div id="vol-hk"    data-vol-panel="hk"     class="hidden">
+              <div class="text-xs text-gray-400 text-center py-6">正在加载港股数据…</div>
+            </div>
+            <div id="vol-surge" data-vol-panel="surge"  class="hidden">
+              <div class="text-xs text-gray-400 text-center py-6">正在加载量能数据…</div>
+            </div>
+          </div>
+
+          <!-- ── 交易量排序说明脚注 ────────────────────────────── -->
+          <div class="mt-3 px-1 pb-1 border-t border-gray-50 pt-3">
+            <p class="text-xs text-gray-400 leading-relaxed">
+              <span class="font-medium text-gray-500">📌 数据说明</span> ·
+              <span class="font-medium">美股</span>：优先抓取 Yahoo Finance Most-Active 页面（24h 成交量排序），失败时回退至预设流动性标的实时报价。
+              <span class="font-medium">港股</span>：优先 AAStocks 成交量排行，失败时回退至恒指成分股 + 常用标的实时报价（来源：Yahoo Finance API）。
+              <span class="font-medium">量能急升</span>：Yahoo Finance Volume Surge 榜（24h 成交量较前日暴增的标的）。
+              所有数据存在 <span class="font-medium">15–60 分钟延迟</span>，仅供内容选题参考，<span class="text-red-400">非投资建议</span>。
+            </p>
+          </div>
+        </div>
+
+
+        <!-- ── 页脚说明 ──────────────────────────────────────── -->
+        <div class="text-center py-2">
+          <p class="text-xs text-gray-400">
+            MarketPulse · 个人使用 · 数据来自公开 RSS/HTML · 非投资建议
+            &nbsp;·&nbsp;
+            <a href="#" onclick="DataSources.clearCache();App.refresh(true);return false;"
+               class="text-blue-400 hover:text-blue-600">强制清除缓存刷新</a>
+          </p>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+
+  <!-- ── JavaScript 模块（按依赖顺序加载）──────────────────── -->
+  <script src="js/config.js"></script>
+  <script src="js/data-sources.js"></script>
+  <script src="js/theme-analyzer.js"></script>
+  <script src="js/volume-data.js"></script>
+  <script src="js/main.js"></script>
+
+</body>
+</html>
